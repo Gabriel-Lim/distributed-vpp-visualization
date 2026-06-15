@@ -182,7 +182,7 @@
 </div>
 
 <div id="statusWrap" class="nosel">
-  <div id="clock">17:00</div>
+  <div id="clock">20:00</div>
   <div id="dayType">Hot-season weekday — the ~1% day</div>
   <div><span id="statusChip"><span class="dot"></span><span id="statusTxt">CALM</span></span></div>
   <div id="headroom">headroom —</div>
@@ -240,7 +240,7 @@
     <div id="presets">
       <button class="btn" data-t="3.5"  id="p1">03:30 Recharge</button>
       <button class="btn" data-t="12"   id="p2">12:00 Calm</button>
-      <button class="btn" data-t="16.8" id="p3">Evening dispatch</button>
+      <button class="btn" data-t="20.2" id="p3">20:00 Dispatch</button>
       <button class="btn trip" id="tripBtn">⚡ N-1 trip</button>
       <button class="btn" id="cfBtn" title="counterfactual: no fleet">◐ without BYOC</button>
     </div>
@@ -256,7 +256,7 @@
     <p style="margin-top:6px">DayOne was awarded 20 MW at 21 Jalan Buroh, but the Jurong Pier 230 kV substation
       can securely deliver only ~10 MW of it today. The limit is not capacity — it is <b>N-1 security</b>: the
       zone must survive losing any single transformer during its highest-load hours. Those hours are rare
-      (~1% of the year, hot weekday evenings ~16:00–21:00). Conventional reinforcement arrives ≥2029.</p>
+      (~1% of the year, hot weekday evenings ~17:00–22:00). Conventional reinforcement arrives ≥2029.</p>
     <h5>THE BYOC ANSWER</h5>
     <p>DayOne accepts a conditional-firm connection paired with a distributed battery VPP — some on-site, the
       rest hosted at neighbouring C&amp;I sites behind the same substation. During forecast high-load windows the
@@ -286,12 +286,20 @@ const DC_DRAW = 20;         // awarded anchor load, flat
 const FLEET_P = 10, FLEET_E = 50, RESERVE = 4;   // MW / MWh usable / floor
 const CHG_P = 8, CHG_CEIL = 92;                  // recharge cap & zone ceiling
 const TGT = 99, TGT_TRIP = 97;                   // dispatch targets
-const WIN0 = 15.5, WIN1 = 21.5;                  // armed window
+const WIN0 = 15.5, WIN1 = 22.1;                  // armed window (covers the 17:00–22:00 breach)
 const CHG0 = 1.0, CHG1 = 6.5;                    // recharge window
-// zone "other customers" load — keypoints (hour, MW)
-const LKP = [[0,63],[1,61],[2,59],[3,57.5],[4,56.5],[5,57],[6,59],[7,62],[8,65],[9,66.5],
-  [10,67.5],[11,68],[12,68],[13,69],[14,70],[15,73],[16,82.5],[17,88.5],[18,88],
-  [19,85.5],[20,81],[21,76.5],[22,70.5],[23,66],[24,63]];
+// zone "other customers" load — half-hourly contour of Singapore national demand on the
+// peakiest evening day of the dataset (04-Jun-2026, USEP feed), affine-scaled so the evening
+// peak rides ~8.5 MW above the N-1 envelope while the morning shoulder sits ~6 MW below it (hour, MW)
+const LKP = [[0,62.3],[0.25,58.4],[0.75,55],[1.25,52],[1.75,49.5],[2.25,47.4],
+  [2.75,45.7],[3.25,44.4],[3.75,44],[4.25,44.1],[4.75,44.5],[5.25,45.9],
+  [5.75,49.3],[6.25,54],[6.75,59.8],[7.25,65.9],[7.75,71.4],[8.25,73.9],
+  [8.75,73.9],[9.25,73.6],[9.75,73.3],[10.25,68.5],[10.75,66.9],[11.25,66.6],
+  [11.75,63.6],[12.25,67.6],[12.75,62.3],[13.25,55.8],[13.75,65],[14.25,65.6],
+  [14.75,63.7],[15.25,62],[15.75,65],[16.25,68.2],[16.75,78.9],[17.25,80.8],
+  [17.75,87.4],[18.25,87],[18.75,87.2],[19.25,88.1],[19.75,88.3],[20.25,88.5],
+  [20.75,88.2],[21.25,86.6],[21.75,83.1],[22.25,78.4],[22.75,74.3],[23.25,70.3],
+  [23.75,66.2],[24,62.3]];
 function interpKP(kp, t){
   t = ((t % 24) + 24) % 24;
   for (let i = 0; i < kp.length - 1; i++){
@@ -1275,13 +1283,13 @@ buildTimeline();
 
 // ============================== NARRATION & STATUS ==============================
 const NARR = [
-  [1.0, 5.9, 'Overnight trough — the fleet refills, capped so relief can never manufacture a new peak.'],
-  [6.2, 9.2, 'Morning. The zone wakes; the substation carries it all with room to spare.'],
-  [9.5, 14.8, 'A long, calm day. The constraint exists for only ~1% of the year’s hours — none of them now.'],
-  [15.0, 15.9, 'Day-ahead forecast says tonight binds. The fleet arms itself — no operator feed required.'],
-  [16.0, 20.2, 'The binding window. A megawatt discharged anywhere behind Jurong Pier counts exactly like a megawatt DayOne doesn’t draw.'],
-  [20.3, 22.3, 'Stand-down. The zone exhales — a few tense hours, then calm again.'],
-  [22.4, 24.0, 'Night. The data centre hums on, flat and steady, well inside the envelope.'],
+  [1.0, 6.1, 'Overnight trough — the fleet refills, capped so relief can never manufacture a new peak.'],
+  [6.3, 9.5, 'Morning ramp. The zone climbs steeply toward the envelope — but stays under it, and the fleet stays still.'],
+  [9.6, 14.9, 'A long, calm day. The constraint exists for only ~1% of the year’s hours — none of them now.'],
+  [15.0, 16.9, 'Day-ahead forecast says tonight binds. The fleet arms itself — no operator feed required.'],
+  [17.0, 22.0, 'The binding window. A megawatt discharged anywhere behind Jurong Pier counts exactly like a megawatt DayOne doesn’t draw.'],
+  [22.1, 23.4, 'Stand-down. The zone exhales — a few tense hours, then calm again.'],
+  [23.5, 24.0, 'Night. The data centre hums on, flat and steady, well inside the envelope.'],
   [0.0, 0.99, 'Night. The data centre hums on, flat and steady, well inside the envelope.']
 ];
 const TRIP_NARR = 'Transformer lost — and the zone rides through, because the fleet already holds it inside N-1.';
@@ -1326,7 +1334,7 @@ function outB(){ return (simT >= WIN0 && simT <= WIN1 - 1) ? 1.2 : 0; }
 const INFO = {
   sub: { title:'Jurong Pier 230 kV substation', tag:'THE CONSTRAINT LIVES HERE', tagCol:'amber',
     body:'The protagonist. Either transformer must be able to carry the whole zone alone — that is N-1 security. The envelope is what the survivor can carry, and it binds for only ~1% of the year: hot weekday evenings. The substation is not full; it is <b>insured</b>.',
-    stats: s => `zone net&nbsp; ${s.M.toFixed(1)} MW<br/>envelope&nbsp; ${ENV} MW (N-1)<br/>binding&nbsp;&nbsp; ~16:00–21:00, peak ~17:00` },
+    stats: s => `zone net&nbsp; ${s.M.toFixed(1)} MW<br/>envelope&nbsp; ${ENV} MW (N-1)<br/>binding&nbsp;&nbsp; ~17:00–22:00, peak ~20:00` },
   dc:  { title:'DayOne · 21 Jalan Buroh', tag:'ANCHOR LOAD — NOT A HUB', tagCol:'amber',
     body:'Awarded 20 MW under IMDA CFA-I; only ~10 MW is N-1-secure today. It draws flat, day and night, and accepts a conditional-firm connection: a hardware load limiter caps intake if the fleet ever underdelivers. <b>Firm to the grid, conditional only to the load.</b>',
     stats: s => { const d = siteNet('dc', simT, s); return `drawing&nbsp;&nbsp; ${d.load.toFixed(1)} MW${s.trim > .02 ? ' <span style="color:#ff5a70">(limiter trimming ' + s.trim.toFixed(1) + ')</span>' : ''}<br/>on-site BESS&nbsp; ${d.bat > .02 ? 'discharging ' + d.bat.toFixed(1) + ' MW' : d.chg > .02 ? 'recharging ' + d.chg.toFixed(1) + ' MW' : 'standby'}<br/>net at meter&nbsp; ${d.net.toFixed(1)} MW import`; } },
@@ -1407,12 +1415,12 @@ cfBtn.onclick = () => {
   cfBtn.textContent = noVpp ? '◑ restore BYOC' : '◐ without BYOC';
   tripBtn.style.opacity = noVpp ? .35 : 1;
   tripBtn.style.pointerEvents = noVpp ? 'none' : 'auto';
-  if (noVpp && (simT < 15.5 || simT > 21)) simT = 17.0;   // jump to where it bites
+  if (noVpp && (simT < 15.5 || simT > 22.2)) simT = 20.0;   // jump to where it bites
 };
 function startTrip(){
   if (noVpp) return;
-  if (simT < 16.2 || simT > 20.2) simT = 17.05;
-  trip.active = true; trip.t0 = Math.max(simT + .08, 16.2); trip.t1 = Math.min(trip.t0 + 1.3, 21.0);
+  if (simT < 17.0 || simT > 21.5) simT = 20.3;
+  trip.active = true; trip.t0 = Math.max(simT + .08, 17.0); trip.t1 = Math.min(trip.t0 + 1.3, 22.0);
   buildTrack(); buildChart(); buildTimeline();
   tripBtn.classList.add('active'); tripBtn.textContent = '⚡ restore';
   flashT = 1;
@@ -1433,7 +1441,7 @@ addEventListener('pointermove', e => scrubbing && scrubTo(e));
 addEventListener('pointerup', () => scrubbing = false);
 addEventListener('keydown', e => {
   if (e.code === 'Space'){ e.preventDefault(); playBtn.onclick(); }
-  if (e.key === '1') jumpTo(3.5); if (e.key === '2') jumpTo(12); if (e.key === '3') jumpTo(16.8);
+  if (e.key === '1') jumpTo(3.5); if (e.key === '2') jumpTo(12); if (e.key === '3') jumpTo(20.2);
   if (e.key === 't' || e.key === 'T') tripBtn.onclick();
 });
 controls.addEventListener('start', () => { orbitPause = perfNow() + 9000; });
@@ -1454,9 +1462,9 @@ function buildYear(){
   const r = mulberry32(2026);
   let hours = 0, days = 0, maxF = 0, maxD = 0;
   for (let d = 0; d < 365; d++){
-    const season = .55 + .45 * Math.exp(-((d - 135) ** 2) / (2 * 30 * 30)); // hot season peaks mid-May
+    const season = .598 + .40 * Math.exp(-((d - 135) ** 2) / (2 * 65 * 65)); // hot season peaks mid-May
     const wk = (d + 3) % 7 < 5 ? 1 : .82;                                   // weekdays run hotter
-    const daily = .95 + r() * .10;
+    const daily = .903 + r() * .10;   // scaled so no synthetic day tops the shown 04-Jun evening peak
     const f = season * wk * daily;
     if (f > maxF){ maxF = f; maxD = d; }
     let bound = false;
@@ -1491,15 +1499,15 @@ const BEATS = [
     cap: 'Midday over the Jurong Pier zone. One substation carries it all — with room to spare.' },
   { t0: 15.05, t1: 15.65, dur: 6, c0: [205,158,-258,-15,0,110], c1: [150,95,-60,40,4,80],
     cap: 'Day-ahead forecast: tonight binds. Across the zone, the fleet arms itself — public data, no operator feed.' },
-  { t0: 15.9, t1: 16.9, dur: 9, c0: [150,95,-60,40,4,80], c1: [195,70,180,120,6,140],
+  { t0: 17.0, t1: 18.0, dur: 9, c0: [150,95,-60,40,4,80], c1: [195,70,180,120,6,140],
     cap: 'The window opens. Hosts ignite, smallest first — each one visibly exporting into the grid.' },
-  { t0: 16.95, t1: 17.3, dur: 7, c0: [195,70,180,120,6,140], c1: [85,60,-80,0,8,-4],
+  { t0: 19.9, t1: 20.6, dur: 7, c0: [195,70,180,120,6,140], c1: [85,60,-80,0,8,-4],
     cap: 'Peak. Ten megawatts of distributed relief hold the zone at 99% — just inside the N-1 envelope.' },
-  { trip: true, t0: 17.35, t1: 17.95, dur: 9, c0: [85,60,-80,0,8,-4], c1: [62,44,58,0,7,0],
+  { trip: true, t0: 20.65, t1: 21.25, dur: 9, c0: [85,60,-80,0,8,-4], c1: [62,44,58,0,7,0],
     cap: 'A transformer trips. The zone rides through — the survivor carries what the fleet already holds inside one transformer’s rating.' },
-  { untrip: true, t0: 18.5, t1: 19.4, dur: 7, c0: [62,44,58,0,7,0], c1: [230,150,-200,-30,0,90],
-    cap: 'Restored. The window burns down through golden hour…' },
-  { t0: 20.2, t1: 21.3, dur: 5, c0: [230,150,-200,-30,0,90], c1: [245,170,-230,-15,0,110],
+  { untrip: true, t0: 21.3, t1: 22.0, dur: 7, c0: [62,44,58,0,7,0], c1: [230,150,-200,-30,0,90],
+    cap: 'Restored. The window burns down through the last of the evening peak…' },
+  { t0: 22.05, t1: 22.9, dur: 5, c0: [230,150,-200,-30,0,90], c1: [245,170,-230,-15,0,110],
     cap: '…and the zone exhales. A few tense hours, done.' },
   { t0: 3.0, t1: 4.6, dur: 7, c0: [245,170,-230,-15,0,110], c1: [200,140,-260,-60,0,100],
     cap: 'Overnight the fleet refills in the load trough — capped, so relief can never manufacture a new peak.' },
@@ -1528,7 +1536,7 @@ function nextBeat(){
   story.beat++;
   if (story.beat >= BEATS.length) return endStory();
   const b = BEATS[story.beat];
-  if (b.trip && !trip.active){ simT = Math.max(16.25, b.t0 - .1); startTrip(); }
+  if (b.trip && !trip.active){ simT = Math.max(17.0, b.t0 - .1); startTrip(); }
   if (b.untrip && trip.active) endTrip();
   story.beatStart = perfNow();
   storyCapEl.textContent = b.cap;   // fade driven from the rAF loop — survives starved compositors
@@ -1680,7 +1688,7 @@ function applySimToScene(t, s, night){
 // ============================== MAIN LOOP ==============================
 let last = perfNow(), frames = 0, introStart = -1, introDone = false;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (reduceMotion){ playing = false; autoOrbit = false; simT = 17.3; playBtn.textContent = '▶'; }
+if (reduceMotion){ playing = false; autoOrbit = false; simT = 20.2; playBtn.textContent = '▶'; }
 const _yAxis = new THREE.Vector3(0, 1, 0);
 function frame(){
   requestAnimationFrame(frame);
